@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Single-file Dashboard</title>
+  <style>
+    :root{
+      --bg: #0f1724;
+      --panel: #0b1220;
+      --muted: #9aa4b2;
+      --accent: #6ee7b7;
+      --accent-2: #60a5fa;
+      --glass: rgba(255,255,255,0.03);
+      --card: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      --radius: 12px;
+      --shadow: 0 6px 18px rgba(2,6,23,0.6);
+      color-scheme: dark;
+      color: #e6eef8;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;background:var(--bg);}
+
+    /* Layout */
+    .app{
+      display:grid;
+      grid-template-columns:260px 1fr;
+      gap:20px;
+      padding:20px;
+      min-height:100vh;
+      align-items:start;
+    }
+
+    /* Sidebar */
+    .sidebar{
+      background:var(--panel);
+      border-radius:var(--radius);
+      padding:18px;
+      box-shadow:var(--shadow);
+      position:sticky;top:20px;height:calc(100vh - 40px);overflow:auto;
+    }
+    .brand{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+    .logo{width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:flex;align-items:center;justify-content:center;font-weight:700}
+    .brand h1{font-size:16px;margin:0}
+    nav{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+    .nav-item{display:flex;align-items:center;gap:10px;padding:10px;border-radius:10px;color:var(--muted);text-decoration:none}
+    .nav-item.active{background:var(--glass);color:var(--accent)}
+    .nav-item:hover{background:rgba(255,255,255,0.02);color:var(--accent)}
+
+    /* Main area */
+    .main{
+      display:flex;flex-direction:column;gap:18px;
+    }
+    .topbar{
+      display:flex;align-items:center;justify-content:space-between;gap:12px;
+    }
+    .search{display:flex;align-items:center;gap:8px;background:var(--panel);padding:8px;border-radius:10px;min-width:240px}
+    input{background:transparent;border:0;color:inherit;outline:none;font-size:14px}
+    .actions{display:flex;align-items:center;gap:10px}
+    .badge{background:rgba(255,255,255,0.04);padding:8px;border-radius:10px;font-size:13px}
+
+    /* Grid cards */
+    .grid{
+      display:grid;
+      grid-template-columns:repeat(3,1fr);
+      gap:16px;
+    }
+    .card{background:var(--card);padding:16px;border-radius:12px;box-shadow:var(--shadow)}
+    .kpi{display:flex;align-items:center;justify-content:space-between}
+    .kpi .value{font-size:22px;font-weight:700}
+    .kpi .label{color:var(--muted);font-size:13px}
+
+    /* Chart placeholder (SVG) */
+    .chart{height:160px}
+
+    /* Table */
+    .table{background:var(--panel);border-radius:12px;padding:12px;overflow:auto}
+    table{width:100%;border-collapse:collapse;color:inherit}
+    th,td{padding:12px 8px;text-align:left}
+    th{font-size:13px;color:var(--muted);font-weight:600}
+    tr{border-top:1px solid rgba(255,255,255,0.02)}
+
+    /* Responsive */
+    @media (max-width:960px){
+      .app{grid-template-columns:1fr;}
+      .grid{grid-template-columns:repeat(2,1fr)}
+    }
+    @media (max-width:640px){
+      .grid{grid-template-columns:1fr}
+      .sidebar{display:none}
+      .app{padding:12px}
+    }
+
+    /* Small utilities */
+    .muted{color:var(--muted)}
+    .spark{display:inline-block;padding:6px;border-radius:8px;background:rgba(255,255,255,0.02);font-size:12px}
+    .btn{background:linear-gradient(90deg,var(--accent),var(--accent-2));border:none;padding:8px 12px;border-radius:10px;color:#071426;cursor:pointer}
+
+    /* Simple tiny chart bars */
+    .bars{display:flex;gap:8px;align-items:end;height:120px}
+    .bar{flex:1;border-radius:6px}
+    .bar[data-value]{height:calc(var(--v) * 1%)}
+
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="logo">DB</div>
+        <div>
+          <h1>My Dashboard</h1>
+          <div class="muted" style="font-size:12px">Analytics • Overview</div>
+        </div>
+      </div>
+
+      <nav>
+        <a class="nav-item active" href="#">Overview</a>
+        <a class="nav-item" href="#">Reports</a>
+        <a class="nav-item" href="#">Customers</a>
+        <a class="nav-item" href="#">Settings</a>
+      </nav>
+
+      <div style="margin-top:18px">
+        <div class="muted" style="font-size:12px;margin-bottom:8px">Shortcuts</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <span class="spark">New</span>
+          <span class="spark">Export</span>
+          <span class="spark">Filters</span>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <div style="display:flex;gap:12px;align-items:center">
+          <button class="btn" id="toggleSidebar">Toggle</button>
+          <div class="search">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden><path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <input placeholder="Search..." />
+          </div>
+        </div>
+
+        <div class="actions">
+          <div class="badge">Welcome back, Aayushi</div>
+          <button class="btn" id="themeToggle">Dark</button>
+        </div>
+      </div>
+
+      <section class="grid">
+        <div class="card">
+          <div class="kpi">
+            <div>
+              <div class="label muted">Total Sales</div>
+              <div class="value">₹ 124,520</div>
+            </div>
+            <div class="muted">+12% vs last week</div>
+          </div>
+          <div style="margin-top:14px" class="chart">
+            <!-- small sparkline using inline SVG -->
+            <svg viewBox="0 0 200 40" width="100%" height="40" preserveAspectRatio="none">
+              <polyline points="0,30 30,20 60,10 90,12 120,8 150,18 180,6 200,10"
+                        fill="none" stroke="url(#g)" stroke-width="3" stroke-linecap="round"/>
+              <defs>
+                <linearGradient id="g" x1="0" x2="1">
+                  <stop offset="0" stop-color="#6ee7b7" />
+                  <stop offset="1" stop-color="#60a5fa" />
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="kpi">
+            <div>
+              <div class="label muted">Active Users</div>
+              <div class="value">8,912</div>
+            </div>
+            <div class="muted">+3% today</div>
+          </div>
+          <div style="margin-top:12px">
+            <div class="bars" id="bars">
+              <!-- bars filled by JS -->
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="kpi">
+            <div>
+              <div class="label muted">Conversion</div>
+              <div class="value">4.2%</div>
+            </div>
+            <div class="muted">Stable</div>
+          </div>
+          <div style="margin-top:12px;font-size:13px;color:var(--muted)">
+            Campaigns performing within expected range.
+          </div>
+        </div>
+      </section>
+
+      <section style="display:grid;grid-template-columns:2fr 1fr;gap:16px;align-items:start">
+        <div class="card">
+          <h3 style="margin:0 0 12px 0">Sales by channel</h3>
+          <div style="display:flex;gap:12px;align-items:center">
+            <svg width="220" height="140" viewBox="0 0 220 140">
+              <!-- simple donut chart -->
+              <circle cx="110" cy="70" r="50" fill="transparent" stroke="rgba(255,255,255,0.06)" stroke-width="38"/>
+              <circle cx="110" cy="70" r="50" fill="transparent" stroke-dasharray="120 200" stroke-dashoffset="-10" stroke-linecap="round" stroke-width="38" stroke="url(#g2)" transform="rotate(-90 110 70)" />
+              <defs>
+                <linearGradient id="g2" x1="0" x2="1"><stop offset="0" stop-color="#60a5fa"/><stop offset="1" stop-color="#6ee7b7"/></linearGradient>
+              </defs>
+            </svg>
+
+            <div style="flex:1">
+              <div style="display:flex;justify-content:space-between;margin-bottom:6px"><div class="muted">Direct</div><div>52%</div></div>
+              <div style="display:flex;justify-content:space-between;margin-bottom:6px"><div class="muted">Organic</div><div>28%</div></div>
+              <div style="display:flex;justify-content:space-between"><div class="muted">Referral</div><div>20%</div></div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="card">
+          <h3 style="margin:0 0 12px 0">Top products</h3>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <div style="display:flex;justify-content:space-between"><div class="muted">Product A</div><div>₹ 46,210</div></div>
+            <div style="display:flex;justify-content:space-between"><div class="muted">Product B</div><div>₹ 26,040</div></div>
+            <div style="display:flex;justify-content:space-between"><div class="muted">Product C</div><div>₹ 18,270</div></div>
+          </div>
+        </aside>
+      </section>
+
+      <section class="card table">
+        <h3 style="margin:0 0 12px 0">Recent orders</h3>
+        <table>
+          <thead>
+            <tr><th>Order</th><th>Customer</th><th>Amount</th><th>Status</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>#1001</td><td>Rohit</td><td>₹ 4,200</td><td><span class="spark">Shipped</span></td></tr>
+            <tr><td>#1002</td><td>Priya</td><td>₹ 6,800</td><td><span class="spark">Processing</span></td></tr>
+            <tr><td>#1003</td><td>Vikram</td><td>₹ 1,200</td><td><span class="spark">Delivered</span></td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <footer style="color:var(--muted);font-size:13px;padding:8px 0">© 2025 My Dashboard — built as single file (HTML + CSS + tiny JS)</footer>
+    </main>
+  </div>
+
+  <script>
+    // Fill tiny bar chart with random example data
+    (function(){
+      const data = [65,40,80,55,30,70,45];
+      const container = document.getElementById('bars');
+      data.forEach(v=>{
+        const el = document.createElement('div');
+        el.className='bar';
+        el.style.setProperty('--v', v);
+        el.style.background = 'linear-gradient(180deg, rgba(96,165,250,0.95), rgba(110,231,183,0.95))';
+        el.style.height = (v)+'%';
+        container.appendChild(el);
+      })
+    })();
+
+    // Toggle sidebar visibility for small screens
+    document.getElementById('toggleSidebar').addEventListener('click', ()=>{
+      const sb = document.querySelector('.sidebar');
+      if(!sb) return;
+      sb.style.display = sb.style.display === 'none' ? 'block' : 'none';
+    });
+
+    // Simple theme toggle (light/dark) - toggles CSS variables
+    document.getElementById('themeToggle').addEventListener('click', (e)=>{
+      const root = document.documentElement;
+      if(root.style.getPropertyValue('--bg') === 'white'){
+        root.style.setProperty('--bg','#0f1724');
+        root.style.setProperty('--panel','#0b1220');
+        root.style.setProperty('color','#e6eef8');
+        e.target.textContent = 'Dark';
+      } else {
+        root.style.setProperty('--bg','white');
+        root.style.setProperty('--panel','#f5f7fb');
+        root.style.setProperty('color','#071426');
+        e.target.textContent = 'Light';
+      }
+    });
+  </script>
+</body>
+</html>
+
